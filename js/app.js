@@ -37,6 +37,7 @@ let earthMoon = null;
 let hitMeshes = [];
 let lastTick = performance.now();
 let lastDateInputValue = "";
+let lastDateDisplayValue = "";
 
 // ---------- 設定読み込み ----------
 async function loadConfig() {
@@ -80,11 +81,11 @@ function displayHeight(zAu) {
   return Math.sign(zAu) * 0.16 * Math.log10(1 + Math.abs(zAu) * 4);
 }
 // 日心黄道座標(au) -> 表示座標（y上、北から見て反時計回り）
-function toDisplay(p) {
+function toDisplay(p, target = new THREE.Vector3()) {
   const rAu = Math.hypot(p.x, p.y);
   const r = displayOrbitRadius(rAu);
   const scale = rAu > 0 ? r / rAu : 0;
-  return new THREE.Vector3(p.x * scale, displayHeight(p.z), -p.y * scale);
+  return target.set(p.x * scale, displayHeight(p.z), -p.y * scale);
 }
 
 // ---------- テクスチャ・ラベル生成 ----------
@@ -214,7 +215,7 @@ function buildSolarSystem() {
   group.add(sunLight);
 
   const sunMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(SUN.displayRadius, 40, 28),
+    new THREE.SphereGeometry(SUN.displayRadius, 32, 22),
     new THREE.MeshBasicMaterial({ map: makePlanetTexture({ ...SUN, id: "sun", color: 0xffb52e }) }),
   );
   group.add(sunMesh);
@@ -237,7 +238,7 @@ function buildSolarSystem() {
     const tiltGroup = new THREE.Group();
     tiltGroup.rotation.z = (body.tilt || 0) * D2R;
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(body.displayRadius, 32, 22),
+      new THREE.SphereGeometry(body.displayRadius, 24, 16),
       new THREE.MeshStandardMaterial({ map: makePlanetTexture(body), roughness: 0.9, metalness: 0 }),
     );
     tiltGroup.add(mesh);
@@ -245,7 +246,7 @@ function buildSolarSystem() {
       const inner = body.displayRadius * 1.45;
       const outer = body.displayRadius * (body.ring === "faint" ? 2.0 : 2.35);
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(inner, outer, 64),
+        new THREE.RingGeometry(inner, outer, 48),
         new THREE.MeshBasicMaterial({
           color: body.ring === "faint" ? 0xbfe8e4 : 0xe8d9ae,
           transparent: true, opacity: body.ring === "faint" ? 0.4 : 0.85,
@@ -270,14 +271,16 @@ function buildSolarSystem() {
       sunMesh.rotation.y = date.getTime() / 86400000 * 0.25;
       for (const item of bodies) {
         const pos = planetPosition(item.body, date);
-        item.holder.position.copy(toDisplay(pos));
+        toDisplay(pos, item.holder.position);
         const spinDays = item.body.spinDays || 1;
         item.mesh.rotation.y = (date.getTime() / 86400000 / spinDays) * Math.PI * 2 % (Math.PI * 2);
         // 軌道線は日付が大きく変わったときだけ引き直す
         if (!item.orbitDate || Math.abs(date - item.orbitDate) > 86400000 * 180) {
           item.orbitDate = date;
-          const pts = orbitPoints(item.body, date).map(toDisplay);
-          item.orbitLine.geometry.setFromPoints(pts);
+          const pts = orbitPoints(item.body, date).map((pt) => toDisplay(pt));
+          const oldGeo = item.orbitLine.geometry;
+          item.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+          oldGeo.dispose();
         }
       }
     },
@@ -297,7 +300,7 @@ function buildEarthMoon() {
   const earthTilt = new THREE.Group();
   earthTilt.rotation.z = 23.4 * D2R;
   const earthMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(earthRadius, 44, 30),
+    new THREE.SphereGeometry(earthRadius, 36, 24),
     new THREE.MeshStandardMaterial({ map: makePlanetTexture(EARTH_INFO), roughness: 0.85 }),
   );
   earthTilt.add(earthMesh);
@@ -332,7 +335,7 @@ function buildEarthMoon() {
 
   const moonHolder = new THREE.Group();
   const moonMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(MOON.displayRadius, 36, 24),
+    new THREE.SphereGeometry(MOON.displayRadius, 28, 18),
     new THREE.MeshStandardMaterial({ map: makePlanetTexture(MOON), roughness: 1 }),
   );
   moonHolder.add(moonMesh);
@@ -342,6 +345,7 @@ function buildEarthMoon() {
   addHitSphere(moonHolder, MOON, MOON.displayRadius);
   moonOrbitTilt.add(moonHolder);
 
+  const sunDir = new THREE.Vector3();
   // 太陽の方向を示す光源マーカー
   const sunMarker = new THREE.Group();
   sunMarker.add(makeGlowSprite("#ffbe3c", 0.8));
@@ -361,22 +365,32 @@ function buildEarthMoon() {
       // 潮汐固定: 常に同じ面（海の模様）が地球を向く
       moonMesh.rotation.y = -moonLon - Math.PI / 2;
       const sunLon = sunLongitude(date) * D2R;
-      const sunDir = new THREE.Vector3(Math.cos(sunLon), 0.12, -Math.sin(sunLon));
-      sunLight.position.copy(sunDir.clone().multiplyScalar(8));
-      sunMarker.position.copy(sunDir.clone().multiplyScalar(2.45));
+      sunDir.set(Math.cos(sunLon), 0.12, -Math.sin(sunLon));
+      sunLight.position.copy(sunDir).multiplyScalar(8);
+      sunMarker.position.copy(sunDir).multiplyScalar(2.45);
     },
   };
 }
 
-function buildContents() {
-  hitMeshes = [];
-  solar = buildSolarSystem();
-  earthMoon = buildEarthMoon();
-  contentRoot.add(solar.group);
-  contentRoot.add(earthMoon.group);
+function ensureContent(name) {
+  if (name === "solar-system" && !solar) {
+    solar = buildSolarSystem();
+    contentRoot.add(solar.group);
+  }
+  if (name === "earth-moon" && !earthMoon) {
+    earthMoon = buildEarthMoon();
+    contentRoot.add(earthMoon.group);
+  }
   applyContentVisibility();
   applyLabelVisibility();
   applyDisplayScale();
+}
+
+function buildContents() {
+  hitMeshes = [];
+  solar = null;
+  earthMoon = null;
+  ensureContent(currentContent);
 }
 
 function applyContentVisibility() {
@@ -408,6 +422,7 @@ function syncContentButtons() {
 function setContent(name) {
   currentContent = name;
   syncContentButtons();
+  if (contentRoot) ensureContent(name);
   applyContentVisibility();
   hideInfo();
   updateDateDisplay(true);
@@ -436,8 +451,11 @@ function setSpeedFromDays(days) {
 function updateDateDisplay(forceInput = false) {
   const d = new Date(simTimeMs);
   const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate();
-  $("date-display").textContent = `${y}年${m}月${day}日`;
   const iso = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  // 表示は日単位なので、日が変わるまではDOM更新も月齢計算もしない
+  if (iso === lastDateDisplayValue && !forceInput) return;
+  lastDateDisplayValue = iso;
+  $("date-display").textContent = `${y}年${m}月${day}日`;
   if (forceInput || iso !== lastDateInputValue) {
     if (document.activeElement !== $("date-input")) $("date-input").value = iso;
     lastDateInputValue = iso;
@@ -716,7 +734,11 @@ async function init() {
 
   $("start-preview").addEventListener("click", () => {
     enterApp();
-    startPreview();
+    try {
+      startPreview();
+    } catch (_) {
+      showToast("3D表示を開始できませんでした。ブラウザを最新版に更新して、もう一度お試しください。", 9000);
+    }
   });
   $("start-ar").addEventListener("click", async () => {
     enterApp();
@@ -726,7 +748,11 @@ async function init() {
       // カメラが使えない場合は3D表示へフォールバック
       $("ar-container").innerHTML = "";
       mode = null;
-      startPreview();
+      try {
+        startPreview();
+      } catch (_) {
+        showToast("3D表示を開始できませんでした。ブラウザを最新版に更新して、もう一度お試しください。", 9000);
+      }
     }
   });
 
@@ -737,7 +763,11 @@ async function init() {
   }
   if (params.has("preview")) {
     enterApp();
-    startPreview();
+    try {
+      startPreview();
+    } catch (_) {
+      showToast("3D表示を開始できませんでした。ブラウザを最新版に更新して、もう一度お試しください。", 9000);
+    }
   }
 }
 

@@ -1,8 +1,8 @@
 node_modules/
-package-lock.json
 vendor/
 # 生成物（GitHub Actionsのデプロイ時に生成される）
 assets/targets.mind
 assets/marker-a4.pdf
 assets/marker-a4.png
+assets/qr.png
 .muse-github-snapshot-sync.json
