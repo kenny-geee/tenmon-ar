@@ -41,7 +41,7 @@ def centered(text, y_mm, size, color=NAVY):
     d.text(((W - w) / 2, y_mm / 25.4 * DPI), text, font=f, fill=color)
 
 
-centered("天文AR（仮）", 12, 30)
+centered("天文AR", 12, 30)
 centered("スマホをかざすと、天体が浮かんでまわります", 27, 14, INK)
 
 # マーカー（190mm四方）

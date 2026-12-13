@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
 
 const DEFAULT_CONFIG = {
-  title: "天文AR（仮）",
+  title: "天文AR",
   activeContent: "solar-system",
   allowVisitorContentSwitch: true,
   markerImage: "assets/marker-sample.png",
