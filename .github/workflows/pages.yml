@@ -1,0 +1,78 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          npm install --ignore-scripts
+          pip install pillow
+
+      - name: Fetch rounded font (M PLUS Rounded 1c)
+        run: |
+          FONT_URL=$(curl -sL "https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap" -A "Mozilla/5.0" | grep -o "https://[^)]*" | head -1)
+          curl -sL -o /tmp/rounded.ttf "$FONT_URL"
+          ls -la /tmp/rounded.ttf
+
+      - name: Prepare marker image and compile AR target
+        run: |
+          MARKER=$(python3 -c "import json; print(json.load(open('config.json'))['markerImage'])")
+          echo "marker image: $MARKER"
+          if [ ! -f "$MARKER" ]; then
+            echo "marker image not in repo; generating the sample marker"
+            python3 tools/make_marker.py /tmp/rounded.ttf "$MARKER"
+          fi
+          node tools/prepare_canvas_shim.mjs
+          node tools/compile_marker.mjs "$MARKER" assets/targets.mind
+
+      - name: Generate QR code and A4 print sheet
+        run: |
+          MARKER=$(python3 -c "import json; print(json.load(open('config.json'))['markerImage'])")
+          node -e "require('qrcode').toFile('assets/qr.png', 'https://kenny-geee.github.io/tenmon-ar/', {width: 600, margin: 1})"
+          python3 tools/make_print_sheet.py /tmp/rounded.ttf "$MARKER" assets/qr.png "https://kenny-geee.github.io/tenmon-ar/"
+
+      - name: Stage site files
+        run: |
+          node tools/copy_vendor.mjs
+          mkdir -p _site/assets _site/js
+          cp index.html style.css config.json README.md _site/
+          cp -r vendor _site/
+          cp js/*.js _site/js/
+          MARKER=$(python3 -c "import json; print(json.load(open('config.json'))['markerImage'])")
+          cp "$MARKER" "_site/$MARKER"
+          cp assets/targets.mind assets/marker-a4.pdf assets/marker-a4.png assets/qr.png _site/assets/
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
