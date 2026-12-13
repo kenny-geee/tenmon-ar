@@ -75,6 +75,7 @@ d.text((text_x, bottom_y + int(42 / 25.4 * DPI)), URL, font=font(11), fill=NAVY)
 centered("印刷は「実際のサイズ（100%）」で。光沢紙よりマット紙・普通紙が認識しやすいです。",
          285, 10.5, (110, 115, 130))
 
+os.makedirs("assets", exist_ok=True)
 img.save("assets/marker-a4.png", dpi=(DPI, DPI))
 img.save("assets/marker-a4.pdf", resolution=DPI)
 print("saved assets/marker-a4.pdf / .png", img.size)

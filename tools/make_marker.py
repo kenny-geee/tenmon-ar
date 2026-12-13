@@ -10,6 +10,7 @@
 フォントは丸みのある日本語フォントを想定（既定: M PLUS Rounded 1c ExtraBold）。
 """
 import math
+import os
 import random
 import sys
 
@@ -381,6 +382,7 @@ def main():
 
     img = title_text(img)
     img = img.resize((1600, 1600), Image.LANCZOS)
+    os.makedirs(os.path.dirname(OUT) or ".", exist_ok=True)
     img.save(OUT)
     print("saved", OUT, img.size)
 
