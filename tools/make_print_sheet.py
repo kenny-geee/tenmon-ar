@@ -76,6 +76,10 @@ centered("印刷は「実際のサイズ（100%）」で。光沢紙よりマッ
          285, 10.5, (110, 115, 130))
 
 os.makedirs("assets", exist_ok=True)
+# スタート画面用サムネイル（原寸マーカーは重いので縮小版を使う）
+thumb = Image.open(MARKER).convert("RGB")
+thumb.thumbnail((480, 480), Image.LANCZOS)
+thumb.save("assets/marker-thumb.png", optimize=True)
 img.save("assets/marker-a4.png", dpi=(DPI, DPI))
 img.save("assets/marker-a4.pdf", resolution=DPI)
 print("saved assets/marker-a4.pdf / .png", img.size)

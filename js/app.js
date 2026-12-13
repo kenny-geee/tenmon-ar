@@ -13,6 +13,7 @@ const DEFAULT_CONFIG = {
   activeContent: "solar-system",
   allowVisitorContentSwitch: true,
   markerImage: "assets/marker-sample.png",
+  markerThumb: "assets/marker-thumb.png",
   markerTarget: "assets/targets.mind",
   defaultSpeedDaysPerSecond: 10,
   defaultDate: "today",
@@ -56,9 +57,13 @@ async function loadConfig() {
     if (!Number.isNaN(t)) simTimeMs = t;
   }
   const thumb = $("marker-thumb");
-  thumb.src = config.markerImage;
   thumb.onload = () => { thumb.hidden = false; };
-  thumb.onerror = () => { thumb.hidden = true; };
+  thumb.onerror = () => {
+    if (thumb.dataset.fallback) { thumb.hidden = true; return; }
+    thumb.dataset.fallback = "1";
+    thumb.src = config.markerImage;
+  };
+  thumb.src = config.markerThumb || "assets/marker-thumb.png";
   if (!config.allowVisitorContentSwitch) {
     $("start-content-choice").style.display = "none";
     $("hud-content-choice").style.display = "none";
