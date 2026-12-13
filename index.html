@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>天文AR（仮）</title>
+<meta name="description" content="マーカーにかざすと太陽系が浮かぶ、ブラウザで動く天文AR。芝浦工大天文同好会。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⭐</text></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/three-addons/",
+    "mindar-image-three": "./vendor/mindar-image-three.prod.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="ar-container"></div>
+
+<div id="start-screen">
+  <div class="start-card">
+    <h1 id="app-title">天文AR（仮）</h1>
+    <p class="lead">マーカーの絵にスマホをかざすと、<br>天体が浮かんでまわりはじめます。</p>
+    <img id="marker-thumb" alt="ARマーカーの絵" hidden>
+    <div class="content-choice" id="start-content-choice" role="group" aria-label="コンテンツ選択">
+      <button type="button" data-content="solar-system" class="choice-btn">🪐 太陽系</button>
+      <button type="button" data-content="earth-moon" class="choice-btn">🌙 地球と月</button>
+    </div>
+    <button type="button" id="start-ar" class="primary-btn">📷 ARをはじめる</button>
+    <button type="button" id="start-preview" class="secondary-btn">ARなしで見る（3D表示）</button>
+    <p class="note">ARではカメラを使います。許可を求められたら「許可」してください。<br>映像がサーバーに送られることはありません。</p>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="top-bar">
+    <button type="button" id="back-btn" aria-label="もどる">←</button>
+    <div id="date-display">—</div>
+    <div id="moon-age-display" hidden></div>
+  </div>
+
+  <div id="scan-guide" hidden>
+    <div class="scan-frame"></div>
+    <p>マーカーの絵全体が入るように映してね</p>
+  </div>
+
+  <div id="info-card" hidden>
+    <button type="button" id="info-close" aria-label="閉じる">×</button>
+    <h2><span id="info-name"></span><span id="info-reading"></span></h2>
+    <p id="info-desc"></p>
+    <dl>
+      <div><dt>公転周期</dt><dd id="info-period"></dd></div>
+      <div><dt>距離</dt><dd id="info-distance"></dd></div>
+      <div><dt>直径</dt><dd id="info-diameter"></dd></div>
+    </dl>
+  </div>
+
+  <div id="tap-hint">天体をタップすると説明が出るよ</div>
+
+  <div id="control-panel">
+    <div class="control-row" id="hud-content-choice" role="group" aria-label="コンテンツ切替">
+      <button type="button" data-content="solar-system" class="choice-btn small">🪐 太陽系</button>
+      <button type="button" data-content="earth-moon" class="choice-btn small">🌙 地球と月</button>
+      <label class="toggle-label"><input type="checkbox" id="labels-toggle" checked> 名前</label>
+    </div>
+    <div class="control-row">
+      <button type="button" id="play-btn" aria-label="一時停止">⏸</button>
+      <label class="slider-label" for="speed-slider">速さ</label>
+      <input type="range" id="speed-slider" min="0" max="100" step="1" value="42">
+      <span id="speed-label"></span>
+    </div>
+    <div class="control-row">
+      <label class="slider-label" for="date-input">日付</label>
+      <input type="date" id="date-input">
+      <button type="button" id="today-btn" class="small-btn">今日</button>
+      <label class="slider-label" for="size-slider">大きさ</label>
+      <input type="range" id="size-slider" min="60" max="140" step="5" value="100">
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

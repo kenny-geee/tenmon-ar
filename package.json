@@ -1,0 +1,1 @@
+{"description":"天文AR（仮）- ブラウザで動く画像マーカーAR","devDependencies":{"@napi-rs/canvas":"1.2.1","mind-ar":"1.2.5","qrcode":"1.5.4","three":"0.160.0"},"name":"tenmon-ar","private":true,"scripts":{"compile-marker":"node tools/prepare_canvas_shim.mjs && node tools/compile_marker.mjs"},"type":"module","version":"0.1.0"}
