@@ -73,3 +73,5 @@ python3 -m http.server 8000
 ```
 
 マーカー画像の生成は `tools/make_marker.py`（要 Pillow と丸みのある日本語フォント）。
+
+デプロイは `main` へのpushで自動実行されます。
