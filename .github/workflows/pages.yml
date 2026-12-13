@@ -21,18 +21,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 20
-      - uses: actions/setup-python@v5
+          node-version: 22
+      - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
 
       - name: Install tools
         run: |
           npm install --ignore-scripts
-          pip install pillow
+          pip install "pillow==13.0.0"
 
       - name: Fetch rounded font (M PLUS Rounded 1c)
         run: |
@@ -66,13 +66,13 @@ jobs:
           cp js/*.js _site/js/
           MARKER=$(python3 -c "import json; print(json.load(open('config.json'))['markerImage'])")
           cp "$MARKER" "_site/$MARKER"
-          cp assets/targets.mind assets/marker-a4.pdf assets/marker-a4.png assets/qr.png _site/assets/
+          cp assets/targets.mind assets/marker-a4.pdf assets/marker-a4.png assets/qr.png assets/marker-thumb.png _site/assets/
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6.0.0
         with:
           enablement: true
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: _site
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5.0.1
